@@ -3,25 +3,85 @@ require("dotenv").config();
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
+const helmet = require("helmet");
 
-const app = express();
-app.use(express.json());
-app.use(cors());
-
-// 📌 Connect to MongoDB (Atlas)
-mongoose.connect(process.env.MONGO_URI)
-  .then(() => console.log("✅ MongoDB Connected"))
-  .catch(err => console.error("❌ MongoDB Connection Error:", err));
-
-// 📌 Routes
-// Routes
+const { validateEnv, getAllowedOrigins } = require("./config/env");
 const expenseRoutes = require("./routes/expense");
+const incomeRoutes = require("./routes/income");
+const budgetRoutes = require("./routes/budgets");
+const savingsRoutes = require("./routes/savings");
+const summaryRoutes = require("./routes/summary");
 const authRoutes = require("./routes/auth");
+const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 
-app.use("/api/expenses", expenseRoutes);
-app.use("/api/auth", authRoutes);
+const createApp = ({
+  allowedOrigins = getAllowedOrigins(),
+  authRouter = authRoutes,
+  summaryRouter = summaryRoutes,
+} = {}) => {
+  const app = express();
 
-// 📌 Dynamic PORT (IMPORTANT)
-const PORT = process.env.PORT || 5000;
+  app.set("trust proxy", 1);
+  app.use(helmet());
 
-app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
+  app.use(
+    cors({
+      origin: (origin, callback) => {
+        if (!origin || allowedOrigins.includes(origin)) {
+          return callback(null, true);
+        }
+        const err = new Error("Not allowed by CORS");
+        err.statusCode = 403;
+        return callback(err);
+      },
+    })
+  );
+
+  app.use(express.json({ limit: "100kb" }));
+
+  app.use("/api/expenses", expenseRoutes);
+  app.use("/api/income", incomeRoutes);
+  app.use("/api/budgets", budgetRoutes);
+  app.use("/api/savings", savingsRoutes);
+  app.use("/api/summary", summaryRouter);
+  app.use("/api/auth", authRouter);
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+
+  return app;
+};
+
+const startServer = async () => {
+  let config;
+  try {
+    config = validateEnv();
+  } catch (err) {
+    console.error(`❌ Startup configuration error: ${err.message}`);
+    process.exit(1);
+    return null;
+  }
+
+  try {
+    await mongoose.connect(config.mongoUri);
+    console.log("✅ MongoDB Connected");
+  } catch (err) {
+    console.error("❌ MongoDB Connection Error:", err);
+    process.exit(1);
+    return null;
+  }
+
+  const app = createApp({ allowedOrigins: config.allowedOrigins });
+  return app.listen(config.port, () =>
+    console.log(`🚀 Server running on port ${config.port}`)
+  );
+};
+
+if (require.main === module) {
+  startServer();
+}
+
+module.exports = {
+  createApp,
+  startServer,
+};

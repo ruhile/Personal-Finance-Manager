@@ -1,28 +1,26 @@
-const API_URL = "https://personal-finance-manager-xrk9.onrender.com/api/expenses";
+import { apiRequest, buildQueryString } from "./api";
 
-export const fetchExpenses = async () => {
-  const response = await fetch(API_URL);
-  return response.json();
+export const fetchExpenses = async (filters = {}) => {
+  const query = buildQueryString(filters);
+  return apiRequest(`/api/expenses${query}`);
 };
 
 export const addExpense = async (expense) => {
-  const response = await fetch(API_URL, {
+  return apiRequest("/api/expenses", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(expense),
+    body: expense,
   });
-  return response.json();
 };
 
 export const updateExpense = async (id, updatedExpense) => {
-  const response = await fetch(`${API_URL}/${id}`, {
+  return apiRequest(`/api/expenses/${id}`, {
     method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(updatedExpense),
+    body: updatedExpense,
   });
-  return response.json();
 };
 
 export const deleteExpense = async (id) => {
-  await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+  return apiRequest(`/api/expenses/${id}`, {
+    method: "DELETE",
+  });
 };

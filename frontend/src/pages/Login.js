@@ -1,42 +1,62 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { loginUser } from "../services/AuthService";
+import { validateEmail, validatePassword } from "../utils/validation";
 import "./Auth.css";
 
-const API = "https://personal-finance-manager-xrk9.onrender.com";
-
 const Login = () => {
+  const location = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
+  const successMessage = location.state && location.state.message;
 
   const handleLogin = async (e) => {
     e.preventDefault();
+    setError("");
 
+    const emailCheck = validateEmail(email);
+    if (!emailCheck.valid) {
+      setError(emailCheck.message);
+      return;
+    }
+
+    const passwordCheck = validatePassword(password);
+    if (!passwordCheck.valid) {
+      setError(passwordCheck.message);
+      return;
+    }
+
+    setIsSubmitting(true);
     try {
-      const response = await fetch(`${API}/api/auth/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+      await loginUser({
+        email: emailCheck.value,
+        password: passwordCheck.value,
       });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        localStorage.setItem("token", data.token);
-        alert("Login Successful!");
-        navigate("/dashboard");
-      } else {
-        alert(data.message || "Login failed");
-      }
-    } catch (error) {
-      alert("Unable to connect to the server. Please try again.");
+      navigate("/dashboard");
+    } catch (err) {
+      setError(err.message || "Login failed. Please check your credentials.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   return (
     <div className="auth-container">
       <h2>Login</h2>
-      <form onSubmit={handleLogin}>
+      {successMessage && !error && (
+        <p className="success-message" role="status">
+          {successMessage}
+        </p>
+      )}
+      {error && (
+        <p className="error-message" role="alert">
+          {error}
+        </p>
+      )}
+      <form onSubmit={handleLogin} noValidate>
         <input
           type="email"
           placeholder="Email"
@@ -51,8 +71,12 @@ const Login = () => {
           onChange={(e) => setPassword(e.target.value)}
           required
         />
-        <button type="submit" className="btn btn-primary">
-          Login
+        <button
+          type="submit"
+          className="btn btn-primary"
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? "Logging in..." : "Login"}
         </button>
       </form>
 

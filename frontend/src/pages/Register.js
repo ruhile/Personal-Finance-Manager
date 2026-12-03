@@ -1,40 +1,69 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { registerUser } from "../services/AuthService";
+import {
+  validateName,
+  validateEmail,
+  validatePassword,
+} from "../utils/validation";
 import "./Auth.css";
-
-const API = "https://personal-finance-manager-xrk9.onrender.com";
 
 const Register = () => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
 
   const handleRegister = async (e) => {
     e.preventDefault();
+    setError("");
 
-    const response = await fetch(`${API}/api/auth/register`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ name, email, password }),
-    });
+    const nameCheck = validateName(name);
+    if (!nameCheck.valid) {
+      setError(nameCheck.message);
+      return;
+    }
 
-    const data = await response.json();
+    const emailCheck = validateEmail(email);
+    if (!emailCheck.valid) {
+      setError(emailCheck.message);
+      return;
+    }
 
-    if (response.ok) {
-      alert("Registration Successful! Please Login.");
-      navigate("/login");
-    } else {
-      alert(data.message);
+    const passwordCheck = validatePassword(password, { requireComplexity: true });
+    if (!passwordCheck.valid) {
+      setError(passwordCheck.message);
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await registerUser({
+        name: nameCheck.value,
+        email: emailCheck.value,
+        password: passwordCheck.value,
+      });
+      navigate("/login", {
+        state: { message: "Registration successful! Please log in." },
+      });
+    } catch (err) {
+      setError(err.message || "Registration failed. Please try again.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   return (
     <div className="auth-container">
       <h2>Register</h2>
-      <form onSubmit={handleRegister}>
+      {error && (
+        <p className="error-message" role="alert">
+          {error}
+        </p>
+      )}
+      <form onSubmit={handleRegister} noValidate>
         <input
           type="text"
           placeholder="Full Name"
@@ -51,18 +80,22 @@ const Register = () => {
         />
         <input
           type="password"
-          placeholder="Password"
+          placeholder="Password (min 6 chars, letter & number)"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
         />
-        <button type="submit" className="btn btn-primary">
-          Register
+        <button
+          type="submit"
+          className="btn btn-primary"
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? "Registering..." : "Register"}
         </button>
       </form>
 
       <p>
-        Already have an account? <a href="/login">Login</a>
+        Already have an account? <Link to="/login">Login</Link>
       </p>
     </div>
   );

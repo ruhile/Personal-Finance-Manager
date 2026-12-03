@@ -1,0 +1,134 @@
+.plan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.plan-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 16px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+}
+
+.plan-card-warning {
+  border-color: #f59e0b;
+}
+
+.plan-card-exceeded {
+  border-color: #dc2626;
+}
+
+.plan-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.plan-card-title {
+  margin: 0;
+  font-size: 1.05rem;
+  color: #111827;
+}
+
+.plan-card-subtitle {
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+
+.plan-status-badge {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.plan-status-ok {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.plan-status-warning {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.plan-status-exceeded {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.plan-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  font-size: 0.88rem;
+}
+
+.plan-metric-label {
+  display: block;
+  color: #6b7280;
+  font-size: 0.78rem;
+}
+
+.plan-metric-value {
+  font-weight: 700;
+  color: #111827;
+}
+
+.plan-progress-track {
+  width: 100%;
+  height: 10px;
+  background: #e5e7eb;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.plan-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
+
+.plan-progress-ok {
+  background: #16a34a;
+}
+
+.plan-progress-warning {
+  background: #d97706;
+}
+
+.plan-progress-exceeded {
+  background: #dc2626;
+}
+
+.plan-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  color: #4b5563;
+}
+
+.plan-quick-update {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.plan-quick-update input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 5px;
+  font-size: 0.88rem;
+}
