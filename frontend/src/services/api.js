@@ -1,8 +1,12 @@
-const DEFAULT_API_URL = "http://localhost:5000";
+const isProduction = process.env.NODE_ENV === "production";
+const configuredApiUrl = (process.env.REACT_APP_API_URL || "")
+  .trim()
+  .replace(/\/+$/, "");
 
-export const API_BASE_URL = (
-  process.env.REACT_APP_API_URL || DEFAULT_API_URL
-).replace(/\/+$/, "");
+export const API_BASE_URL =
+  configuredApiUrl || (!isProduction ? "http://localhost:5000" : "");
+
+export const isApiConfigured = Boolean(API_BASE_URL);
 
 const TOKEN_STORAGE_KEY = "token";
 
@@ -66,6 +70,14 @@ export const apiRequest = async (
   path,
   { method = "GET", body, auth = true } = {}
 ) => {
+  if (!API_BASE_URL) {
+    const configError = new Error(
+      "Application configuration error: REACT_APP_API_URL is not configured for production."
+    );
+    configError.isConfigError = true;
+    throw configError;
+  }
+
   const headers = {};
   if (body !== undefined) {
     headers["Content-Type"] = "application/json";

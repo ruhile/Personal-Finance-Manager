@@ -6,6 +6,25 @@ const getRequiredEnv = (name) => {
   return value.trim();
 };
 
+const getAllowedOrigins = () => {
+  const raw = process.env.CLIENT_ORIGIN;
+  const configured =
+    typeof raw === "string" && raw.trim()
+      ? raw
+          .split(",")
+          .map((origin) => origin.trim().replace(/\/+$/, ""))
+          .filter(Boolean)
+      : [];
+
+  if (process.env.NODE_ENV !== "production") {
+    if (!configured.includes("http://localhost:3000")) {
+      configured.push("http://localhost:3000");
+    }
+  }
+
+  return configured;
+};
+
 const validateEnv = () => {
   const requiredVars = ["MONGO_URI", "JWT_SECRET"];
   const missing = requiredVars.filter((name) => {
@@ -19,26 +38,22 @@ const validateEnv = () => {
     );
   }
 
+  const allowedOrigins = getAllowedOrigins();
+  if (process.env.NODE_ENV === "production" && allowedOrigins.length === 0) {
+    console.warn(
+      "⚠️ CLIENT_ORIGIN is not configured in production; browser cross-origin requests will be rejected by CORS."
+    );
+  }
+
   return {
     mongoUri: process.env.MONGO_URI.trim(),
     jwtSecret: process.env.JWT_SECRET.trim(),
     port: process.env.PORT || 5000,
-    allowedOrigins: getAllowedOrigins(),
+    allowedOrigins,
   };
 };
 
 const getJwtSecret = () => getRequiredEnv("JWT_SECRET");
-
-const getAllowedOrigins = () => {
-  const raw = process.env.CLIENT_ORIGIN;
-  if (typeof raw !== "string" || !raw.trim()) {
-    return [];
-  }
-  return raw
-    .split(",")
-    .map((origin) => origin.trim().replace(/\/+$/, ""))
-    .filter(Boolean);
-};
 
 module.exports = {
   validateEnv,

@@ -7,7 +7,7 @@ const http = require("node:http");
 const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
 
-const { validateEnv, getJwtSecret } = require("../config/env");
+const { validateEnv, getJwtSecret, getAllowedOrigins } = require("../config/env");
 const { createApp, startServer } = require("../server");
 const { createAuthRouter } = require("../routes/auth");
 const { createAuthLimiter } = require("../middleware/rateLimiter");
@@ -280,5 +280,60 @@ test("Rate limiting blocks excessive requests on register and login", async () =
     User.findOne = origFindOne;
     if (prevJwt === undefined) delete process.env.JWT_SECRET;
     else process.env.JWT_SECRET = prevJwt;
+  }
+});
+
+test("getAllowedOrigins allows localhost in dev and restricts to CLIENT_ORIGIN in production", async () => {
+  const prevOrigin = process.env.CLIENT_ORIGIN;
+  const prevNodeEnv = process.env.NODE_ENV;
+  try {
+    process.env.NODE_ENV = "development";
+    process.env.CLIENT_ORIGIN = "https://app.example.com/";
+    const devOrigins = getAllowedOrigins();
+    assert.deepEqual(devOrigins, ["https://app.example.com", "http://localhost:3000"]);
+
+    const devApp = createApp({ allowedOrigins: devOrigins });
+    const devLocalRes = await invokeApp(devApp, {
+      method: "GET",
+      url: "/api/unknown-route",
+      headers: { origin: "http://localhost:3000" },
+    });
+    assert.equal(devLocalRes.status, 404);
+    assert.equal(devLocalRes.headers["access-control-allow-origin"], "http://localhost:3000");
+
+    process.env.NODE_ENV = "production";
+    process.env.CLIENT_ORIGIN = "https://app.example.com/, https://preview.example.com";
+    const prodOrigins = getAllowedOrigins();
+    assert.deepEqual(prodOrigins, ["https://app.example.com", "https://preview.example.com"]);
+
+    const prodApp = createApp({ allowedOrigins: prodOrigins });
+
+    const allowedRes = await invokeApp(prodApp, {
+      method: "GET",
+      url: "/api/unknown-route",
+      headers: { origin: "https://app.example.com" },
+    });
+    assert.equal(allowedRes.status, 404);
+    assert.equal(allowedRes.headers["access-control-allow-origin"], "https://app.example.com");
+
+    const blockedRes = await invokeApp(prodApp, {
+      method: "GET",
+      url: "/api/unknown-route",
+      headers: { origin: "https://evil.example.com" },
+    });
+    assert.equal(blockedRes.status, 403);
+    assert.deepEqual(blockedRes.body, { message: "Not allowed by CORS" });
+
+    const blockedLocalInProd = await invokeApp(prodApp, {
+      method: "GET",
+      url: "/api/unknown-route",
+      headers: { origin: "http://localhost:3000" },
+    });
+    assert.equal(blockedLocalInProd.status, 403);
+  } finally {
+    if (prevOrigin === undefined) delete process.env.CLIENT_ORIGIN;
+    else process.env.CLIENT_ORIGIN = prevOrigin;
+    if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = prevNodeEnv;
   }
 });

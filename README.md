@@ -124,6 +124,8 @@ npm --prefix frontend install
 
 ## Environment Variables
 
+### Backend (`backend/.env`)
+
 Copy `backend/.env.example` to `backend/.env` (never commit `.env` files to version control):
 
 ```env
@@ -135,14 +137,19 @@ PORT=5000
 
 - `MONGO_URI` *(required)*: MongoDB connection string. Backend exits on startup if missing or unreachable.
 - `JWT_SECRET` *(required)*: Secret key used to sign and verify JWTs. Backend exits on startup if missing.
-- `CLIENT_ORIGIN` *(required for browser cross-origin access)*: Allowed frontend origin(s), comma-separated (e.g. `http://localhost:3000,https://your-app.vercel.app`).
-- `PORT` *(optional)*: Backend HTTP port (defaults to `5000`).
+- `CLIENT_ORIGIN` *(required for browser cross-origin access)*: Allowed frontend origin(s), comma-separated without trailing slashes (e.g. `https://your-app.vercel.app` in production, or `http://localhost:3000,https://your-app.vercel.app`). In non-production (`NODE_ENV !== "production"`), `http://localhost:3000` is automatically allowed; in production (`NODE_ENV=production`), only origins listed in `CLIENT_ORIGIN` are permitted.
+- `PORT` *(optional)*: Backend HTTP port (defaults to `5000`; hosting providers like Render inject `PORT` automatically).
 
-Copy `frontend/.env.example` to `frontend/.env` for local development (optional; defaults to `http://localhost:5000`):
+### Frontend (`frontend/.env.development.local`)
+
+Copy `frontend/.env.example` to `frontend/.env.development.local` for local development (git-ignored):
 
 ```env
 REACT_APP_API_URL=http://localhost:5000
 ```
+
+- **Local Development:** `frontend/.env.development.local` points Create React App's dev server at `http://localhost:5000` (and non-production code also falls back to `http://localhost:5000`).
+- **Production Builds:** Create React App embeds `REACT_APP_*` variables at build time. `npm --prefix frontend run build` validates that `REACT_APP_API_URL` is configured (and rejects `localhost` on Vercel) so a production bundle never silently calls `http://localhost:5000`.
 
 ---
 
@@ -215,8 +222,8 @@ TEST_MONGO_URI=mongodb://127.0.0.1:27017/finance_manager_test npm --prefix backe
 # Frontend Jest tests
 npm --prefix frontend test -- --watchAll=false
 
-# Frontend production build
-npm --prefix frontend run build
+# Frontend production build (requires REACT_APP_API_URL to avoid localhost fallback)
+REACT_APP_API_URL=https://your-backend-service.onrender.com npm --prefix frontend run build
 ```
 
 ---
@@ -232,21 +239,33 @@ npm --prefix frontend run build
 
 ---
 
-## Deployment Notes
+## Deployment & Production Setup
 
-### Backend (Render / Node Host)
+### 1. Connecting MongoDB Atlas
+1. Create a cluster in **MongoDB Atlas** and open **Database Access** to create a database user with read/write permissions.
+2. If your database password contains special characters (`@`, `:`, `/`, `?`, `#`, `%`, `&`), URL-encode them (for example `@` -> `%40`) inside `MONGO_URI`.
+3. Open **Network Access** and allow connections from your backend host (e.g., Render outbound IPs or `0.0.0.0/0` if dynamic IPs are used by your free-tier host).
+4. Copy the driver connection string (`mongodb+srv://<username>:<password>@<cluster-host>/<database>?retryWrites=true&w=majority`) into `MONGO_URI`.
+
+### 2. Deploying Backend (Render)
 - **Root Directory:** `backend`
 - **Build Command:** `npm install`
 - **Start Command:** `npm start` (`node server.js`)
-- **Environment Variables:** Set `MONGO_URI`, `JWT_SECRET`, `CLIENT_ORIGIN` (your exact Vercel frontend URL, no trailing slash), and `PORT` (provided by host).
+- **Environment Variables:**
+  - `MONGO_URI`: Your MongoDB Atlas connection string.
+  - `JWT_SECRET`: A strong random production secret.
+  - `CLIENT_ORIGIN`: Your exact Vercel frontend URL with no trailing slash (e.g., `https://your-app.vercel.app`). Separate multiple origins with commas.
+  - `NODE_ENV`: `production`
+  - `PORT`: Provided automatically by Render (or set manually if needed).
 
-### Frontend (Vercel)
+### 3. Deploying Frontend (Vercel)
 - **Root Directory:** `frontend`
 - **Build Command:** `npm run build`
 - **Output Directory:** `build`
 - **SPA Routing:** `frontend/vercel.json` rewrites client routes (`/dashboard`, `/transactions`, `/budgets`, `/savings`, etc.) to `/index.html` so direct loads and browser refreshes do not return 404.
-- **Environment Variables:** Set `REACT_APP_API_URL` to your deployed backend URL (e.g., `https://your-backend-service.onrender.com`).
-- Ensure the backend `CLIENT_ORIGIN` includes the Vercel deployment URL so browser requests pass CORS checks.
+- **Environment Variables:**
+  - `REACT_APP_API_URL`: Your deployed Render backend base URL with no trailing slash (e.g., `https://your-backend-service.onrender.com`).
+- **Important:** Create React App bakes `REACT_APP_API_URL` into static JS assets during the build. Whenever you add or change `REACT_APP_API_URL` in Vercel, trigger a **Redeploy** with **Use existing Build Cache** unchecked so the new bundle uses the updated API URL.
 
 ---
 

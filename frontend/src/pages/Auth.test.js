@@ -63,7 +63,7 @@ describe("Login and Register pages (mocked API)", () => {
     await waitFor(() => {
       expect(localStorage.getItem("token")).toBe("jwt-token-xyz");
     });
-    expect(screen.getByText("Dashboard Target")).toBeInTheDocument();
+    expect(await screen.findByText("Dashboard Target")).toBeInTheDocument();
   });
 
   test("Register validates password complexity and shows error", async () => {
