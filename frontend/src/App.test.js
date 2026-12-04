@@ -39,7 +39,7 @@ describe("App routing and protection", () => {
     jest.resetAllMocks();
   });
 
-  test("renders landing page on /", () => {
+  test("renders landing page on / when unauthenticated", () => {
     render(
       <MemoryRouter initialEntries={["/"]}>
         <App />
@@ -49,6 +49,24 @@ describe("App routing and protection", () => {
       screen.getByText(/Welcome to Personal Finance Manager/i)
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Get Started/i })).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /^Login$/i }).length).toBeGreaterThan(0);
+  });
+
+  test("hides Login and Get Started on / when authenticated", () => {
+    localStorage.setItem("token", "test-jwt");
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <App />
+      </MemoryRouter>
+    );
+    expect(
+      screen.getByText(/Welcome to Personal Finance Manager/i)
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Login$/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Get Started/i })).toBeNull();
+    expect(
+      screen.getByRole("link", { name: /Go to Dashboard/i })
+    ).toBeInTheDocument();
   });
 
   test.each([

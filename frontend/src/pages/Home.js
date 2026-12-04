@@ -1,16 +1,46 @@
-import React from "react";
-import { Link } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { hasValidStoredToken } from "../services/api";
 import "./Home.css"; // Import the CSS file
 
 const Home = () => {
+  const location = useLocation();
+  const [isAuthenticated, setIsAuthenticated] = useState(
+    () => hasValidStoredToken()
+  );
+
+  useEffect(() => {
+    setIsAuthenticated(hasValidStoredToken());
+  }, [location]);
+
+  useEffect(() => {
+    const syncAuth = () => {
+      setIsAuthenticated(hasValidStoredToken());
+    };
+    window.addEventListener("storage", syncAuth);
+    return () => window.removeEventListener("storage", syncAuth);
+  }, []);
+
   return (
     <div className="home-container">
       <header className="hero">
         <h1>Welcome to Personal Finance Manager</h1>
         <p>Track your expenses, manage your budget, and achieve financial goals easily.</p>
         <div className="hero-buttons">
-          <Link to="/register" className="btn btn-primary">Get Started</Link>
-          <Link to="/login" className="btn btn-secondary">Login</Link>
+          {isAuthenticated ? (
+            <Link to="/dashboard" className="btn btn-primary">
+              Go to Dashboard
+            </Link>
+          ) : (
+            <>
+              <Link to="/register" className="btn btn-primary">
+                Get Started
+              </Link>
+              <Link to="/login" className="btn btn-secondary">
+                Login
+              </Link>
+            </>
+          )}
         </div>
       </header>
 
